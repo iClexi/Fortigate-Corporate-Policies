@@ -1,3 +1,38 @@
+**English** &nbsp; / &nbsp; [Español](README.es.md)
+
+<h1 align="center">FortiGate policy and application controls</h1>
+
+<p align="center"><a href="https://youtu.be/0reqS0mu2Xg">Watch the lab</a> &nbsp; · &nbsp; <a href="docs/Documentaci%C3%B3n%20T%C3%A9cnica%20Profesional.pdf">Technical report (ES)</a></p>
+
+Read the firewall from a user’s perspective. A web request may be allowed while other access to the server network is denied. Follow the rule, the event and a normal application response.
+
+![Original topology · FortiGate policy and application controls](images/01_topologia_laboratorio.png)
+
+## Read the evidence
+
+| Sequence | Capture | Source |
+|---|---|---|
+| 1 | [Policy order](images/06_resumen_politicas_firewall.png) | Image 06 |
+| 2 | [Web access](images/09_politica_allow_users_http_to_web-server.png) | Image 09 |
+| 3 | [Segmentation](images/10_politica_deny_users_to_servers.png) | Image 10 |
+| 4 | [Policy log](images/25_forward_traffic_deny_policy_violation.png) | Image 25 |
+| 5 | [WAF profile](images/30_waf_perfil_firmas_principales.png) | Image 30 |
+| 6 | [HTTP response](images/33_prueba_web_normal_http_200.png) | Image 33 |
+
+Compare source, destination, service and event time. A denied connection and an application filter event answer different questions.
+
+[All captures](./images/) · [Verification sheet](docs/check.md)
+
+The screenshots come from the original lab. Reproduce only inside an isolated network with your own addresses and credentials.
+
+---
+
+[MIT](LICENSE) for original contributions by Michael Robles. Third-party code, brands and assets retain their own terms.
+
+<a id="original"></a>
+<details>
+<summary>Original documentation / Documento original</summary>
+
 # Fortigate Corporate Policies
 
 Repositorio de evidencias y documentación del laboratorio de políticas corporativas en FortiGate Firewall.
@@ -252,3 +287,6 @@ Al intentar acceder con una carga XSS basada en script alert(1), el navegador mu
 ## Conclusión
 
 Las evidencias muestran una política corporativa completa: FortiGate separa las zonas del laboratorio, entrega DHCP a usuarios, enruta por WAN mediante ruta por defecto, aplica NAT, controla el tráfico entre usuarios y servidores, bloquea sitios no permitidos, redirige dominios restringidos al portal de bloqueo, registra intentos de escaneo y protege el servidor web con WAF ante ataques como XSS.
+
+
+</details>
