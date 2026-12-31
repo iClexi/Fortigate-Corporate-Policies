@@ -34,7 +34,7 @@ The interfaces panel shows the three zones of the lab: WAN_INTERNET on port1 wit
 
 ![Configuration of port2 as the user LAN](images/04_interfaz_port2_lan_usuarios.png)
 
-The LAN_USUARIOS port2 interface is manually configured with 10.8.45.1/25. This address functions as the gateway for the user network 10.8.45.0/25. Administrative access enables HTTP, SSH and PING for lab administration and internal testing.
+The LAN_USUARIOS port2 interface is manually configured with 10.8.45.1/25. This address functions as the gateway for the user network 10.8.45.0/25. The checked boxes under `Administrative Access` are HTTPS, HTTP, SSH and PING. The side panel shows one active HTTP session during the test.
 
 ## DHCP and DNS resolution
 
@@ -220,7 +220,7 @@ The advanced constraints section blocks conditions such as Header Length, Header
 
 ![Normal web test with HTTP 200](images/33_prueba_web_normal_http_200.png)
 
-The terminal shows a normal test towards http://www.rondontech.test/ with result Normal Page: 200. This confirms that the WAF does not block a legitimate request towards the website.
+The terminal shows a normal test towards `http://www.rondontech.test/` with result Normal Page: 200. This confirms that the WAF does not block a legitimate request towards the website.
 
 ### WAF blocking XSS attack in browser
 
@@ -231,6 +231,10 @@ The browser shows the request blocked by the WAF profile. This result confirms t
 ## Result
 
 Both authorized sites loaded. The DNS filter redirected the restricted domain to the block page. FortiGate logged denied traffic and the WAF rejected the flagged request while ordinary HTTP traffic returned `200 OK`.
+
+### Identify which control made the decision
+
+Record the time, source and destination of each test. If the name directs the client to a block page, check the DNS log. If the name resolves to the server but the connection fails, find the session in the traffic log and check the matching policy. For the WAF, compare the normal HTTP request that returned `200` with the blocked request to the same server.
 
 ---
 

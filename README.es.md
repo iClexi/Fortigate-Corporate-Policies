@@ -34,7 +34,7 @@ El panel de interfaces muestra las tres zonas del laboratorio: WAN_INTERNET en p
 
 ![Configuración de port2 como LAN de usuarios](images/04_interfaz_port2_lan_usuarios.png)
 
-La interfaz LAN_USUARIOS port2 está configurada manualmente con 10.8.45.1/25. Esta dirección funciona como puerta de enlace de la red de usuarios 10.8.45.0/25. En el acceso administrativo se ven habilitados  , HTTP, SSH y PING para administración y pruebas internas del laboratorio.
+La interfaz LAN_USUARIOS port2 está configurada manualmente con 10.8.45.1/25. Esta dirección funciona como puerta de enlace de la red de usuarios 10.8.45.0/25. En `Administrative Access` están marcados HTTPS, HTTP, SSH y PING. El panel lateral muestra una sesión HTTP activa durante la prueba.
 
 ## DHCP y resolución DNS
 
@@ -220,7 +220,7 @@ La sección de constraints avanzados bloquea condiciones como Header Length, Hea
 
 ![Prueba web normal con HTTP 200](images/33_prueba_web_normal_http_200.png)
 
-La terminal muestra una prueba normal hacia http://www.rondontech.test/ con resultado Página normal: 200. Esto confirma que el WAF no bloquea una solicitud legítima hacia el sitio web.
+La terminal muestra una prueba normal hacia `http://www.rondontech.test/` con resultado Página normal: 200. Esto confirma que el WAF no bloquea una solicitud legítima hacia el sitio web.
 
 ### WAF bloqueando ataque XSS en navegador
 
@@ -231,6 +231,10 @@ El navegador muestra el bloqueo de la solicitud por el perfil WAF. Este resultad
 ## Resultado
 
 Los dos sitios autorizados abrieron. El filtro DNS redirigió el dominio restringido al portal de bloqueo. FortiGate registró el tráfico denegado y el WAF rechazó la solicitud señalada. La solicitud HTTP normal devolvió `200 OK`.
+
+### Identificar qué control tomó la decisión
+
+Anota la hora, el origen y el destino de cada prueba. Si el nombre dirige al portal de bloqueo, comprueba el registro DNS. Si el nombre resuelve al servidor y la conexión falla, busca la sesión en el registro de tráfico y revisa la política aplicada. Para el WAF, compara la solicitud HTTP normal que devolvió `200` con la entrada de bloqueo del mismo servidor.
 
 ---
 
