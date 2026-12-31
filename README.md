@@ -1,292 +1,237 @@
-**English** &nbsp; / &nbsp; [Español](README.es.md)
+<p align="right"><a href="README.es.md">Español</a></p>
 
 <h1 align="center">FortiGate policy and application controls</h1>
 
-<p align="center"><a href="https://youtu.be/0reqS0mu2Xg">Watch the lab</a> &nbsp; · &nbsp; <a href="docs/Documentaci%C3%B3n%20T%C3%A9cnica%20Profesional.pdf">Technical report (ES)</a></p>
+[Video](https://youtu.be/0reqS0mu2Xg) · [Technical report (PDF)](docs/technical-report.en.pdf)
 
-Read the firewall from a user’s perspective. A web request may be allowed while other access to the server network is denied. Follow the rule, the event and a normal application response.
+> The screenshots come from the original lab. Identifying details have been masked in this edition.
 
-![Original topology · FortiGate policy and application controls](images/01_topologia_laboratorio.png)
+FortiGate separates users, servers and the WAN. The configuration below combines DHCP, inter-zone access rules, DNS filtering, application control and a web application firewall. The traffic logs show which policy handled each request.
 
-## Read the evidence
+## Topology and scope
 
-| Sequence | Capture | Source |
-|---|---|---|
-| 1 | [Policy order](images/06_resumen_politicas_firewall.png) | Image 06 |
-| 2 | [Web access](images/09_politica_allow_users_http_to_web-server.png) | Image 09 |
-| 3 | [Segmentation](images/10_politica_deny_users_to_servers.png) | Image 10 |
-| 4 | [Policy log](images/25_forward_traffic_deny_policy_violation.png) | Image 25 |
-| 5 | [WAF profile](images/30_waf_perfil_firmas_principales.png) | Image 30 |
-| 6 | [HTTP response](images/33_prueba_web_normal_http_200.png) | Image 33 |
+### Network diagram
 
-Compare source, destination, service and event time. A denied connection and an application filter event answer different questions.
+![Network diagram](images/01_topologia_laboratorio.png)
 
-[All captures](./images/) · [Verification sheet](docs/check.md)
+The FortiGate connects the internet, the user LAN and the server LAN. On the left, the Secretaria workstation connects to the user switch. On the right, the web server connects to the server switch. The lab covers DHCP, DNS, application control and web protection.
 
-The screenshots come from the original lab. Reproduce only inside an isolated network with your own addresses and credentials.
+## Addressing, routes, and interfaces
 
----
+### Default static route
 
-[MIT](LICENSE) for original contributions by Michael Robles. Third-party code, brands and assets retain their own terms.
+![Default static route](images/02_ruta_estatica_default.png)
 
-<a id="original"></a>
-<details>
-<summary>Original documentation / Documento original</summary>
+The default route 0.0.0.0/0 points to the gateway 192.168.42.1 through the interface WAN_INTERNET port1. This route allows the FortiGate to send all traffic towards Internet whose destination does not belong to a known local network.
 
-# Fortigate Corporate Policies
+### Summary of FortiGate interfaces
 
-Repositorio de evidencias y documentación del laboratorio de políticas corporativas en FortiGate Firewall.
+![Summary of FortiGate interfaces](images/03_interfaces_fortigate.png)
 
-**Estudiante:** Michael Robles  
-**Matrícula:** 2025-0845  
-**Tema:** Políticas en FortiGate Firewall, WAF, APP, DNS y DHCP
+The interfaces panel shows the three zones of the lab: WAN_INTERNET on port1 with IP 192.168.42.103/24, LAN_USUARIOS on port2 with IP 10.8.45.1/25, and LAN_SERVIDORES on port3 with IP 10.8.45.129/28. It also shows the DHCP range for users from 10.8.45.20 to 10.8.45.120.
 
-## Enlaces del proyecto
+### Configuration of port2 as the user LAN
 
-- Repositorio GitHub:  https://github.com/iClexi/Fortigate-Corporate-Policies
-- Video demostrativo:  https://youtu.be/0reqS0mu2Xg?si=DVFub7pDGiVRa4Gi
-- Documentación técnica profesional: [docs/Documentación Técnica Profesional.pdf](docs/Documentaci%C3%B3n%20T%C3%A9cnica%20Profesional.pdf)
+![Configuration of port2 as the user LAN](images/04_interfaz_port2_lan_usuarios.png)
 
-## Estructura del repositorio
+The LAN_USUARIOS port2 interface is manually configured with 10.8.45.1/25. This address functions as the gateway for the user network 10.8.45.0/25. Administrative access enables HTTP, SSH and PING for lab administration and internal testing.
 
-```text
-Fortigate-Corporate-Policies/
-├── README.md
-├── docs/
-│   └── Documentación Técnica Profesional.pdf
-└── images/
-    ├── 01_topologia_laboratorio.png
-    ├── 02_ruta_estatica_default.png
-    └── ...
-```
+## DHCP and DNS resolution
 
-## Objetivo
+### DHCP on the user LAN
 
-El objetivo del laboratorio es demostrar una configuración corporativa en FortiGate donde se separan usuarios, servidores e Internet, se habilita DHCP para usuarios, se permite acceso controlado hacia servicios web internos, se bloquean redes sociales, se bloquea itla.edu.do con sus subdominios, se controla WhatsApp VoIP, se detectan escáneres de red y se protege el servidor web con Web Application Firewall.
+![DHCP on the user LAN](images/05_dhcp_port2_lan_usuarios.png)
 
-## Topología y alcance
+The DHCP server on port2 is enabled with range 10.8.45.20-10.8.45.120, mask 255.255.255.128, gateway equal to the interface IP and DNS 10.8.45.1. This allows user LAN devices to receive network parameters directly from the FortiGate.
 
-### Topología del laboratorio
+## Firewall policies and segmentation
 
-![Topología del laboratorio](images/01_topologia_laboratorio.png)
+### Firewall policy summary
 
-La topología presenta al FortiGate como dispositivo central entre Internet, la LAN de usuarios y la LAN de servidores. A la izquierda está el switch de usuarios con la estación Secretaria. A la derecha está el switch de servidores con el Web Server. También se muestra el nombre Michael Robles, la matrícula 20250845 y el alcance general de la práctica: WAF, APP, DNS y DHCP.
+![Firewall policy summary](images/06_resumen_politicas_firewall.png)
 
-## Direccionamiento, rutas e interfaces
+The policy overview groups the main flows: servers to Internet, users to servers and users to Internet. The outgoing rules, the rule allowing web traffic to the server and the rule denying the rest of the traffic from users to the server network are observed.
 
-### Ruta estática por defecto
+### Policy for servers to Internet
 
-![Ruta estática por defecto](images/02_ruta_estatica_default.png)
+![Policy for servers to Internet](images/07_politica_servers_to_internet.png)
 
-La ruta por defecto 0.0.0.0/0 apunta al gateway 192.168.42.1 mediante la interfaz WAN_INTERNET port1. Esta ruta permite que el FortiGate envíe hacia Internet todo tráfico cuyo destino no pertenezca a una red local conocida.
+The SERVERS_TO_INTERNET policy allows LAN_SERVIDORES_NET to go to WAN_INTERNET. It uses destination all, service ALL and action ACCEPT. NAT is also enabled, using the outgoing interface address.
 
-### Resumen de interfaces del FortiGate
+### Security options on server outgoing
 
-![Resumen de interfaces del FortiGate](images/03_interfaces_fortigate.png)
+![Security options on server outgoing](images/08_politica_servers_to_internet_perfiles.png)
 
-El panel de interfaces muestra las tres zonas del laboratorio: WAN_INTERNET en port1 con IP 192.168.42.103/24, LAN_USUARIOS en port2 con IP 10.8.45.1/25 y LAN_SERVIDORES en port3 con IP 10.8.45.129/28. También se observa el rango DHCP para usuarios de 10.8.45.20 a 10.8.45.120.
+The second part of SERVERS_TO_INTERNET shows the flow-based mode, active NAT and disabled security profiles. This rule is used only for basic server network outgoing, separate from controls applied to users.
 
-### Configuración de port2 como LAN de usuarios
+### Policy allowing web access to the server
 
-![Configuración de port2 como LAN de usuarios](images/04_interfaz_port2_lan_usuarios.png)
+![Policy allowing web access to the server](images/09_politica_allow_users_http_to_web-server.png)
 
-La interfaz LAN_USUARIOS port2 está configurada manualmente con 10.8.45.1/25. Esta dirección funciona como puerta de enlace de la red de usuarios 10.8.45.0/25. En el acceso administrativo se ven habilitados  , HTTP, SSH y PING para administración y pruebas internas del laboratorio.
+The ALLOW_USERS_HTTP_TO_WEB policy allows traffic from LAN_USUARIOS_NET to the WEB_SERVER object via port3. The screenshot shows HTTP services, action ACCEPT, NAT disabled and proxy-based mode. The rule limits the destination to the web server and applies the WAF_WEB_SERVER_PROTECTION profile.
 
-## DHCP y resolución DNS
+### Denial of remaining traffic to servers
 
-### DHCP en la LAN de usuarios
+![Denial of remaining traffic to servers](images/10_politica_deny_users_to_servers.png)
 
-![DHCP en la LAN de usuarios](images/05_dhcp_port2_lan_usuarios.png)
+The DENY_USERS_TO_SERVERS policy blocks all traffic from LAN_USUARIOS_NET to LAN_SERVIDORES_NET that is not allowed by a higher rule. The action is DENY, the service is ALL and traffic violation logging is enabled.
 
-El servidor DHCP de port2 está habilitado con rango 10.8.45.20-10.8.45.120, máscara 255.255.255.128, puerta de enlace igual a la IP de la interfaz y DNS 10.8.45.1. Esto hace que los equipos de la LAN de usuarios reciban parámetros de red directamente desde el FortiGate.
+### Policy for users to Internet
 
-## Políticas de firewall y segmentación
+![Policy for users to Internet](images/11_politica_users_to_internet.png)
 
-### Resumen de políticas de firewall
+The USERS_TO_INTERNET policy allows LAN_USUARIOS_NET to go to WAN_INTERNET with service ALL and NAT enabled. This rule is the basis for user Internet access and is where Web Filter and Application Control profiles are applied.
 
-![Resumen de políticas de firewall](images/06_resumen_politicas_firewall.png)
+## Web blocking, DNS and applications
 
-La vista general de políticas agrupa los flujos principales: servidores hacia Internet, usuarios hacia servidores y usuarios hacia Internet. Se observan las reglas de salida, la regla que permite tráfico web hacia el servidor y la regla que deniega el resto del tráfico desde usuarios hacia la red de servidores.
+### Web Filter profile for social networks
 
-### Política de servidores hacia Internet
+![Web Filter profile for social networks](images/12_web_filter_block_social_networks_general.png)
 
-![Política de servidores hacia Internet](images/07_politica_servers_to_internet.png)
+The BLOCK_SOCIAL_NETWORKS profile appears within Security Profiles > Web Filter. The screen shows the FortiGuard license warning, so in addition to category filtering, it supports blocking with static URLs and local DNS.
 
-La política SERVERS_TO_INTERNET permite que LAN_SERVIDORES_NET salga hacia WAN_INTERNET. Usa destino all, servicio ALL y acción ACCEPT. También se observa NAT habilitado, usando la dirección de salida de la interfaz.
+### Social Networking category blocked
 
-### Opciones de seguridad en la salida de servidores
+![Social Networking category blocked](images/13_web_filter_categoria_social_networking.png)
 
-![Opciones de seguridad en la salida de servidores](images/08_politica_servers_to_internet_perfiles.png)
+Within the Web Filter profile, the Social Networking category has the action Block. This configuration represents category-based control to prevent the use of social networks from the user LAN.
 
-La segunda parte de SERVERS_TO_INTERNET muestra el modo flow-based, NAT activo y los perfiles de seguridad apagados. Esta regla se usa solo para salida básica de la red de servidores, separada de los controles aplicados a usuarios.
+### Static URL filter for social networks
 
-### Política que permite acceso web al servidor
+![Static URL filter for social networks](images/14_web_filter_static_url_social.png)
 
-![Política que permite acceso web al servidor](images/09_politica_allow_users_http_to_web-server.png)
+The Static URL Filter is enabled and contains domains such as facebook.com, *.facebook.com, fb.com, *.fb.com, fbcdn.net, *.fbcdn.net, fbsbx.com and messenger.com. The entries are shown as wildcard, with action Block and status Enable.
 
-La política ALLOW_USERS_HTTP_TO_WEB permite tráfico desde LAN_USUARIOS_NET hacia el objeto WEB_SERVER por port3. En la captura se ven los servicios HTTP, acción ACCEPT, NAT deshabilitado y modo proxy-based. La regla limita el destino al servidor web y tiene aplicado el perfil WAF_WEB_SERVER_PROTECTION.
+### Application Control profile for WhatsApp
 
-### Denegación del resto del tráfico hacia servidores
+![Application Control profile for WhatsApp](images/15_application_control_perfil_whatsapp.png)
 
-![Denegación del resto del tráfico hacia servidores](images/10_politica_deny_users_to_servers.png)
+The Application Control list shows the profile BLOCK_WHATSAPP_CALLS with active reference. This profile centralizes application control related to WhatsApp, mainly to block VoIP calls.
 
-La política DENY_USERS_TO_SERVERS bloquea todo tráfico de LAN_USUARIOS_NET hacia LAN_SERVIDORES_NET que no sea permitido por una regla superior. La acción es DENY, el servicio es ALL y está habilitado el registro de tráfico de violación.
+### Blocked WhatsApp VoIP signature
 
-### Política de usuarios hacia Internet
+![Blocked WhatsApp VoIP signature](images/16_application_control_whatsapp_voip_block.png)
 
-![Política de usuarios hacia Internet](images/11_politica_users_to_internet.png)
+Within the sensor BLOCK_WHATSAPP_CALLS, a rule with the signature WhatsApp_VoIP.Call, type Application and action Block is observed. QUIC is also shown in Block, which helps prevent certain applications from using QUIC to evade traditional controls.
 
-La política USERS_TO_INTERNET permite que LAN_USUARIOS_NET salga hacia WAN_INTERNET con servicio ALL y NAT habilitado. Esta regla es la base del acceso a Internet de usuarios y es donde se aplican los perfiles de Web Filter y Application Control.
+### DNS Filter for itla.edu.do and subdomains
 
-## Bloqueo web, DNS y aplicaciones
+![DNS Filter for itla.edu.do and subdomains](images/17_dns_filter_block_itla.png)
 
-### Perfil Web Filter para redes sociales
+The profile BLOCK_ITLA_DNS contains a Static Domain Filter with itla.edu.do as simple type and *.itla.edu.do as wildcard type. Both entries are configured as Redirect to Block Portal and are enabled.
 
-![Perfil Web Filter para redes sociales](images/12_web_filter_block_social_networks_general.png)
+### Block portal when accessing itla.edu.do
 
-El perfil BLOCK_SOCIAL_NETWORKS aparece dentro de Security Profiles > Web Filter. La pantalla muestra la advertencia de licencia de FortiGuard, por lo que además del filtro por categoría se apoya el bloqueo con URL estáticas y DNS local.
+![Block portal when accessing itla.edu.do](images/18_portal_bloqueo_itla.png)
 
-### Categoría Social Networking bloqueada
+Navigation towards itla.edu.do shows the internal portal with the message Access blocked. The page indicates that the domain or address requested violates company policies, validating the redirection of the blocked domain.
 
-![Categoría Social Networking bloqueada](images/13_web_filter_categoria_social_networking.png)
+## Detection and blocking of scanners
 
-Dentro del perfil Web Filter se observa la categoría Social Networking con acción Block. Esta configuración representa el control por categoría para impedir el uso de redes sociales desde la LAN de usuarios.
+### Summary of IPv4 DoS policies
 
-### Filtro estático de URL para redes sociales
+![Summary of IPv4 DoS policies](images/19_ipv4_dos_policies_resumen.png)
 
-![Filtro estático de URL para redes sociales](images/14_web_filter_static_url_social.png)
+The IPv4 DoS Policy section shows three policies: DOS_BLOCK_SCANNERS_FROM_USERS on port2, DOS_BLOCK_SCANNERS_FROM_SERVERS on port3 and DOS_BLOCK_SCANNERS_FROM_WAN on port1. This demonstrates protection for users, servers and WAN zone.
 
-El Static URL Filter está habilitado y contiene dominios como facebook.com, *.facebook.com, fb.com, *.fb.com, fbcdn.net, *.fbcdn.net, fbsbx.com y messenger.com. Las entradas se muestran como wildcard, con acción Block y estado Enable.
+### DoS Policy for users - start of anomalies
 
-### Perfil de Application Control para WhatsApp
+![DoS Policy for users - start of anomalies](images/20_dos_users_l3_l4_inicio.png)
 
-![Perfil de Application Control para WhatsApp](images/15_application_control_perfil_whatsapp.png)
+The policy DOS_BLOCK_SCANNERS_FROM_USERS applies on LAN_USUARIOS port2, with origin all, destination all and service ALL. At L3, ip_src_session and ip_dst_session are monitored with threshold 200. At L4, tcp_syn_flood and tcp_port_scan are observed in Block.
 
-La lista de Application Control muestra el perfil BLOCK_WHATSAPP_CALLS con referencia activa. Este perfil centraliza el control de aplicaciones relacionado con WhatsApp, principalmente para bloquear llamadas VoIP.
+### DoS Policy for users - TCP, UDP and ICMP anomalies
 
-### Firma WhatsApp VoIP bloqueada
+![DoS Policy for users - TCP, UDP and ICMP anomalies](images/21_dos_users_l4_anomalias_tcp_udp_icmp.png)
 
-![Firma WhatsApp VoIP bloqueada](images/16_application_control_whatsapp_voip_block.png)
+The second view shows tcp_syn_flood, tcp_port_scan, udp_flood, udp_scan, icmp_flood and icmp_sweep with action Block and defined thresholds. Origin and destination sessions remain in Monitor to observe abnormal volume without blocking all legitimate traffic.
 
-Dentro del sensor BLOCK_WHATSAPP_CALLS se observa una regla con la firma WhatsApp_VoIP.Call, tipo Application y acción Block. También se ve QUIC en Block, lo que ayuda a evitar que ciertas aplicaciones usen QUIC para evadir controles tradicionales.
+### DoS Policy for users - SCTP and sessions
 
-### DNS Filter para itla.edu.do y subdominios
+![DoS Policy for users - SCTP and sessions](images/22_dos_users_l4_sctp_y_sesiones.png)
 
-![DNS Filter para itla.edu.do y subdominios](images/17_dns_filter_block_itla.png)
+The third view completes the policy with additional anomalies such as sctp_flood and sctp_scan in Block. TCP, UDP, ICMP and SCTP session controls are also observed in Monitor mode with threshold 200.
 
-El perfil BLOCK_ITLA_DNS contiene un Static Domain Filter con itla.edu.do tipo simple y *.itla.edu.do tipo wildcard. Ambas entradas están configuradas como Redirect to Block Portal y están habilitadas.
+### DoS Policy applied on the WAN
 
-### Portal de bloqueo al acceder a itla.edu.do
+![DoS Policy applied on the WAN](images/23_dos_wan_policy.png)
 
-![Portal de bloqueo al acceder a itla.edu.do](images/18_portal_bloqueo_itla.png)
+The policy DOS_BLOCK_SCANNERS_FROM_WAN applies on WAN_INTERNET port1 with source all, destination all and service ALL. The output shows that anomaly control also includes the external zone.
 
-La navegación hacia itla.edu.do muestra el portal interno con el mensaje Acceso bloqueado. La página indica que el dominio o dirección solicitada viola las políticas de la empresa, validando la redirección del dominio bloqueado.
+### Web server access
 
-## Detección y bloqueo de escáneres
+![Web server access](images/web-service-check.png)
 
-### Resumen de políticas IPv4 DoS
+Web server verification allows comparing the availability of its services with the events that the firewall recorded.
 
-![Resumen de políticas IPv4 DoS](images/19_ipv4_dos_policies_resumen.png)
+### Forward Traffic logs with policy denial
 
-La sección IPv4 DoS Policy muestra tres políticas: DOS_BLOCK_SCANNERS_FROM_USERS en port2, DOS_BLOCK_SCANNERS_FROM_SERVERS en port3 y DOS_BLOCK_SCANNERS_FROM_WAN en port1. Esto evidencia protección para usuarios, servidores y zona WAN.
+![Forward Traffic logs with policy denial](images/25_forward_traffic_deny_policy_violation.png)
 
-### DoS Policy para usuarios - inicio de anomalías
+In Log & Report > Forward Traffic, multiple events from 10.8.45.10 to 10.8.45.130 with result Deny: policy violation are observed. The Policy ID column shows DENY_USERS_TO_SERVERS (11), confirming that unauthorized traffic towards servers was blocked.
 
-![DoS Policy para usuarios - inicio de anomalías](images/20_dos_users_l3_l4_inicio.png)
+### Gateway activity
 
-La política DOS_BLOCK_SCANNERS_FROM_USERS aplica sobre LAN_USUARIOS port2, con origen all, destino all y servicio ALL. En L3 se monitorean ip_src_session e ip_dst_session con umbral 200. En L4 se observan tcp_syn_flood y tcp_port_scan en Block.
+![Gateway activity](images/gateway-check.png)
 
-### DoS Policy para usuarios - anomalías TCP, UDP e ICMP
+The second verification is directed to the gateway. The anomaly log identifies the destination and the applied policy.
 
-![DoS Policy para usuarios - anomalías TCP, UDP e ICMP](images/21_dos_users_l4_anomalias_tcp_udp_icmp.png)
+### Anomaly logs by scan
 
-La segunda vista muestra tcp_syn_flood, tcp_port_scan, udp_flood, udp_scan, icmp_flood e icmp_sweep con acción Block y umbrales definidos. Las sesiones por origen y destino quedan en Monitor para observar volumen anormal sin bloquear todo el tráfico legítimo.
+![Anomaly logs by scan](images/27_anomaly_logs_scanners.png)
 
-### DoS Policy para usuarios - SCTP y sesiones
+In Log & Report > Anomaly, events with high severity, action clear_session and attack names such as tcp_port_scan, tcp_syn_flood, udp_scan and udp_flood are observed. This confirms that FortiGate detected scan patterns and closed abnormal sessions.
 
-![DoS Policy para usuarios - SCTP y sesiones](images/22_dos_users_l4_sctp_y_sesiones.png)
+## Validation of allowed web access
 
-La tercera vista completa la política con anomalías adicionales como sctp_flood y sctp_scan en Block. También se observan controles de sesiones TCP, UDP, ICMP y SCTP en modo Monitor con umbral 200.
+### Allowed employee portal
 
-### DoS Policy aplicada en la WAN
+![Allowed employee portal](images/28_portal_empleados_permitido.png)
 
-![DoS Policy aplicada en la WAN](images/23_dos_wan_policy.png)
+The employees.rondontech.test page loads correctly from the user station. An internal employee portal of Rondón Technology is observed, used as evidence that allowed web access towards the server functions.
 
-La política DOS_BLOCK_SCANNERS_FROM_WAN se aplica sobre WAN_INTERNET port1 con origen all, destino all y servicio ALL. Esta evidencia demuestra que el control de anomalías también contempla la zona externa.
+### Allowed public website
 
-### Escaneo Nmap hacia el servidor web
+![Allowed public website](images/29_sitio_web_publico_rondon_permitido.png)
 
-![Escaneo Nmap hacia el servidor web](images/24_nmap_web_server.png)
-
-Desde Kali se ejecuta un escaneo SYN hacia 10.8.45.130. Esta prueba genera tráfico hacia múltiples puertos del Web Server y permite validar el bloqueo por política y la detección de comportamiento anómalo.
-
-### Logs de Forward Traffic con denegación por política
-
-![Logs de Forward Traffic con denegación por política](images/25_forward_traffic_deny_policy_violation.png)
-
-En Log & Report > Forward Traffic se observan múltiples eventos desde 10.8.45.10 hacia 10.8.45.130 con resultado Deny: policy violation. La columna Policy ID muestra DENY_USERS_TO_SERVERS (11), confirmando que el tráfico no permitido hacia servidores fue bloqueado.
-
-### Escaneo Nmap hacia el gateway
-
-![Escaneo Nmap hacia el gateway](images/26_nmap_gateway.png)
-
-La terminal muestra un escaneo SYN hacia 10.8.45.1, que corresponde al gateway de la LAN de usuarios en el FortiGate. Esta prueba se usó para generar tráfico de escaneo contra la propia interfaz del firewall y validar eventos de anomalía.
-
-### Logs de anomalías por escaneo
-
-![Logs de anomalías por escaneo](images/27_anomaly_logs_scanners.png)
-
-En Log & Report > Anomaly se observan eventos con severidad alta, acción clear_session y nombres de ataque como tcp_port_scan, tcp_syn_flood, udp_scan y udp_flood. Esto confirma que FortiGate detectó patrones de escaneo y cerró sesiones anómalas.
-
-## Validación de acceso web permitido
-
-### Portal de empleados permitido
-
-![Portal de empleados permitido](images/28_portal_empleados_permitido.png)
-
-La página empleados.rondontech.test carga correctamente desde la estación de usuario. Se observa un portal interno de empleados de Rondón Technology, usado como evidencia de que el acceso web permitido hacia el servidor funciona.
-
-### Sitio web público permitido
-
-![Sitio web público permitido](images/29_sitio_web_publico_rondon_permitido.png)
-
-La página www.rondontech.test muestra el sitio principal de Rondón Technology. Esta prueba confirma que los usuarios pueden acceder al servicio web autorizado en el servidor 10.8.45.130.
+The www.rondontech.test page shows the main site of Rondón Technology. This test confirms that users can access the authorized web service on the server 10.8.45.130.
 
 ## Web Application Firewall
 
-### Perfil WAF con firmas principales
+### WAF profile with main signatures
 
-![Perfil WAF con firmas principales](images/30_waf_perfil_firmas_principales.png)
+![WAF profile with main signatures](images/30_waf_perfil_firmas_principales.png)
 
-El perfil WAF_WEB_SERVER_PROTECTION contiene firmas habilitadas para Cross Site Scripting, SQL Injection, Generic Attacks, Trojans y Known Exploits con acción Block. También aparece Information Disclosure en Allow.
+The WAF_WEB_SERVER_PROTECTION profile contains enabled signatures for Cross Site Scripting, SQL Injection, Generic Attacks, Trojans and Known Exploits with action Block. Information Disclosure also appears in Allow.
 
-### WAF - firmas y primeros constraints
+### WAF - signatures and first constraints
 
-![WAF - firmas y primeros constraints](images/31_waf_firmas_y_constraints_inicio.png)
+![WAF - signatures and first constraints](images/31_waf_firmas_y_constraints_inicio.png)
 
-La segunda vista del WAF muestra el final de la lista de firmas, incluyendo Bad Robot en Monitor, y el inicio de los constraints. Se observan controles como Illegal HTTP Version e Illegal HTTP Request Method en Block.
+The second view of WAF shows the end of the signature list, including Bad Robot in Monitor, and the start of the constraints. Controls such as Illegal HTTP Version and Illegal HTTP Request Method appear in Block.
 
-### WAF - constraints avanzados
+### WAF - advanced constraints
 
-![WAF - constraints avanzados](images/32_waf_constraints_avanzados.png)
+![WAF - advanced constraints](images/32_waf_constraints_avanzados.png)
 
-La sección de constraints avanzados bloquea condiciones como Header Length, Header Line Length, Number of Header Lines in Request, Total URL and Body Parameters Length, Number of URL Parameters, Number of Cookies in Request, Number of Ranges in Range Header y Malformed Request.
+The advanced constraints section blocks conditions such as Header Length, Header Line Length, Number of Header Lines in Request, Total URL and Body Parameters Length, Number of URL Parameters, Number of Cookies in Request, Number of Ranges in Range Header and Malformed Request.
 
-### Prueba web normal con HTTP 200
+### Normal web test with HTTP 200
 
-![Prueba web normal con HTTP 200](images/33_prueba_web_normal_http_200.png)
+![Normal web test with HTTP 200](images/33_prueba_web_normal_http_200.png)
 
-La terminal muestra una prueba normal hacia http://www.rondontech.test/ con resultado Página normal: 200. Esto confirma que el WAF no bloquea una solicitud legítima hacia el sitio web.
+The terminal shows a normal test towards http://www.rondontech.test/ with result Normal Page: 200. This confirms that the WAF does not block a legitimate request towards the website.
 
-### WAF bloqueando ataque XSS en navegador
+### WAF blocking XSS attack in browser
 
-![WAF bloqueando ataque XSS en navegador](images/34_waf_bloqueo_xss_browser.png)
+![WAF blocking XSS attack in browser](images/waf-rejection.png)
 
-Al intentar acceder con una carga XSS basada en script alert(1), el navegador muestra la página Web Application Firewall. La evidencia incluye Event ID 10000057 y Event Type signature, indicando que el bloqueo fue producido por una firma del WAF.
+The browser shows the request blocked by the WAF profile. This result confirms the policy applied to the published web server.
 
-## Conclusión
+## Result
 
-Las evidencias muestran una política corporativa completa: FortiGate separa las zonas del laboratorio, entrega DHCP a usuarios, enruta por WAN mediante ruta por defecto, aplica NAT, controla el tráfico entre usuarios y servidores, bloquea sitios no permitidos, redirige dominios restringidos al portal de bloqueo, registra intentos de escaneo y protege el servidor web con WAF ante ataques como XSS.
+Both authorized sites loaded. The DNS filter redirected the restricted domain to the block page. FortiGate logged denied traffic and the WAF rejected the flagged request while ordinary HTTP traffic returned `200 OK`.
 
+---
 
-</details>
+Michael Robles · [MIT License](LICENSE)
