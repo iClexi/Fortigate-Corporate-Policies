@@ -1,12 +1,37 @@
 <p align="right"><a href="README.es.md">Español</a></p>
 
-<h1 align="center">FortiGate policy and application controls</h1>
+<h1 align="center">FortiGate corporate policies and application control</h1>
 
 [Video](https://youtu.be/0reqS0mu2Xg) · [Technical report (PDF)](docs/technical-report.en.pdf)
 
 > The screenshots come from the original lab. Identifying details have been masked in this edition.
 
 FortiGate separates users, servers and the WAN. The configuration below combines DHCP, inter-zone access rules, DNS filtering, application control and a web application firewall. The traffic logs show which policy handled each request.
+
+## Contents
+
+1. [Objective](#objective)
+2. [Topology and scope](#topology-and-scope)
+3. [Repository structure](#repository-structure)
+4. [Addressing, routes, and interfaces](#addressing-routes-and-interfaces)
+5. [DHCP and DNS resolution](#dhcp-and-dns-resolution)
+6. [Firewall policies and segmentation](#firewall-policies-and-segmentation)
+7. [Web blocking, DNS and applications](#web-blocking-dns-and-applications)
+8. [Detection and blocking of scanners](#detection-and-blocking-of-scanners)
+9. [Validation of allowed web access](#validation-of-allowed-web-access)
+10. [Web Application Firewall](#web-application-firewall)
+11. [Validation summary](#validation-summary)
+12. [Result](#result)
+
+## Objective
+
+Configure FortiGate to control traffic between users, servers and the Internet. Clients obtain their settings through DHCP, and two websites must remain available to authorized users.
+
+1. Identify the interface and route for each zone.
+2. Check the DHCP lease and name resolution from the user LAN.
+3. Allow the intended web access and check that other services to the servers are denied.
+4. Review the decisions made by DNS filtering, application control and the web application firewall (WAF).
+5. Match each test to its traffic or anomaly log.
 
 ## Topology and scope
 
@@ -15,6 +40,13 @@ FortiGate separates users, servers and the WAN. The configuration below combines
 ![Network diagram](images/01_topologia_laboratorio.png)
 
 The FortiGate connects the internet, the user LAN and the server LAN. On the left, the Secretaria workstation connects to the user switch. On the right, the web server connects to the server switch. The lab covers DHCP, DNS, application control and web protection.
+
+## Repository structure
+
+| Folder | Lab material |
+| --- | --- |
+| [`images/`](images/) | Topology and lab evidence. The guide includes 34 images alongside the steps they illustrate. |
+| `docs/` | Technical report linked at the top of the guide and a Spanish translation of the license. |
 
 ## Addressing, routes, and interfaces
 
@@ -228,6 +260,17 @@ The terminal shows a normal test towards `http://www.rondontech.test/` with resu
 
 The browser shows the request blocked by the WAF profile. This result confirms the policy applied to the published web server.
 
+## Validation summary
+
+| Control | Lab evidence | Interpretation |
+| --- | --- | --- |
+| DHCP | DHCP server on `port2` | The settings show the range `10.8.45.20` to `10.8.45.120`, gateway and DNS. |
+| Internet access | Default route and WAN rules | Routing selects the exit. The policy defines access and address translation. |
+| Segmentation | Access to both sites and a deny log entry | Web traffic is allowed and traffic matching the deny rule is logged. |
+| DNS filtering | Block portal | Redirection occurs when the client resolves the restricted domain. |
+| Anomalies | Event log | The entry identifies the policy that detected the traffic. |
+| WAF | HTTP `200 OK` and a rejected request | The two tests distinguish permitted and blocked requests. |
+
 ## Result
 
 Both authorized sites loaded. The DNS filter redirected the restricted domain to the block page. FortiGate logged denied traffic and the WAF rejected the flagged request while ordinary HTTP traffic returned `200 OK`.
@@ -238,4 +281,4 @@ Record the time, source and destination of each test. If the name directs the cl
 
 ---
 
-Michael Robles · [MIT License](LICENSE)
+iClexi · [MIT License](LICENSE)

@@ -1,12 +1,37 @@
 <p align="right"><a href="README.md">English</a></p>
 
-<h1 align="center">Políticas y controles de aplicaciones en FortiGate</h1>
+<h1 align="center">Políticas corporativas y control de aplicaciones en FortiGate</h1>
 
 [Video](https://youtu.be/0reqS0mu2Xg) · [Informe técnico (PDF)](docs/Documentaci%C3%B3n%20T%C3%A9cnica%20Profesional.pdf)
 
 > Las capturas corresponden a la prueba original. En esta edición se han ocultado los datos de identificación.
 
 FortiGate separa a los usuarios, los servidores y la WAN. La configuración combina DHCP, reglas de acceso entre zonas, filtrado DNS, control de aplicaciones y protección web. Los registros muestran qué política atendió cada solicitud.
+
+## Índice
+
+1. [Objetivo](#objetivo)
+2. [Topología y alcance](#topología-y-alcance)
+3. [Estructura del repositorio](#estructura-del-repositorio)
+4. [Direccionamiento, rutas e interfaces](#direccionamiento-rutas-e-interfaces)
+5. [DHCP y resolución DNS](#dhcp-y-resolución-dns)
+6. [Políticas de firewall y segmentación](#políticas-de-firewall-y-segmentación)
+7. [Bloqueo web, DNS y aplicaciones](#bloqueo-web-dns-y-aplicaciones)
+8. [Detección y bloqueo de escáneres](#detección-y-bloqueo-de-escáneres)
+9. [Validación de acceso web permitido](#validación-de-acceso-web-permitido)
+10. [Web Application Firewall](#web-application-firewall)
+11. [Resumen de validación](#resumen-de-validación)
+12. [Resultado](#resultado)
+
+## Objetivo
+
+Configurar FortiGate como punto de control entre la red de usuarios, los servidores y la salida a Internet. La práctica utiliza clientes que reciben su configuración por DHCP y dos sitios web que deben seguir disponibles para los usuarios autorizados.
+
+1. Identificar la interfaz y la ruta de cada zona.
+2. Comprobar la concesión de DHCP y la resolución de nombres desde la LAN de usuarios.
+3. Permitir el acceso web previsto y comprobar la denegación de otros servicios hacia los servidores.
+4. Revisar las decisiones del filtro DNS, el control de aplicaciones y el firewall de aplicaciones web (WAF).
+5. Relacionar cada prueba con el registro de tráfico o de anomalías correspondiente.
 
 ## Topología y alcance
 
@@ -15,6 +40,13 @@ FortiGate separa a los usuarios, los servidores y la WAN. La configuración comb
 ![Topología del laboratorio](images/01_topologia_laboratorio.png)
 
 El FortiGate conecta Internet, la LAN de usuarios y la LAN de servidores. A la izquierda, la estación Secretaria se conecta al switch de usuarios. A la derecha, el servidor web se conecta al switch de servidores. El laboratorio cubre DHCP, DNS, control de aplicaciones y protección web.
+
+## Estructura del repositorio
+
+| Carpeta | Contenido de la práctica |
+| --- | --- |
+| [`images/`](images/) | Topología y evidencias de la práctica. La guía enlaza 34 imágenes junto a los pasos que ilustran. |
+| `docs/` | Informe técnico enlazado en la cabecera y traducción de la licencia. |
 
 ## Direccionamiento, rutas e interfaces
 
@@ -228,6 +260,17 @@ La terminal muestra una prueba normal hacia `http://www.rondontech.test/` con re
 
 El navegador muestra el bloqueo de la solicitud por el perfil WAF. Este resultado confirma la aplicación de la política al servidor web publicado.
 
+## Resumen de validación
+
+| Control | Evidencia de la práctica | Cómo interpretarla |
+| --- | --- | --- |
+| DHCP | Servidor DHCP de `port2` | Se ve el rango `10.8.45.20` a `10.8.45.120`, la puerta de enlace y el DNS. |
+| Salida a Internet | Ruta por defecto y reglas hacia la WAN | La ruta selecciona la salida y la política define el acceso y la traducción de direcciones. |
+| Segmentación | Acceso a los dos sitios y registro de denegación | Se permite el servicio web y se registra el tráfico que coincide con la regla de denegación. |
+| Filtrado DNS | Portal de bloqueo | La redirección se observa al resolver el dominio restringido. |
+| Anomalías | Registro de eventos | El registro permite identificar la política que detectó el tráfico. |
+| WAF | Respuesta HTTP `200 OK` y petición rechazada | Las dos pruebas distinguen una petición permitida del caso bloqueado. |
+
 ## Resultado
 
 Los dos sitios autorizados abrieron. El filtro DNS redirigió el dominio restringido al portal de bloqueo. FortiGate registró el tráfico denegado y el WAF rechazó la solicitud señalada. La solicitud HTTP normal devolvió `200 OK`.
@@ -238,4 +281,4 @@ Anota la hora, el origen y el destino de cada prueba. Si el nombre dirige al por
 
 ---
 
-Michael Robles · [Licencia MIT](docs/LICENSE.es.md)
+iClexi · [Licencia MIT](docs/LICENSE.es.md)
